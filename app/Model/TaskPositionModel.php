@@ -12,6 +12,8 @@ use Kanboard\Core\Base;
  */
 class TaskPositionModel extends Base
 {
+    use ColumnPositionLock;
+
     public function moveBottom($project_id, $task_id, $swimlane_id, $column_id)
     {
         $task = $this->taskFinderModel->getById($task_id);
@@ -20,32 +22,30 @@ class TaskPositionModel extends Base
             return false;
         }
 
-        $this->db->startTransaction();
-
-        $result = $this->db->table(TaskModel::TABLE)
-            ->eq('project_id', $project_id)
-            ->eq('swimlane_id', $swimlane_id)
-            ->eq('column_id', $column_id)
-            ->columns('MAX(position) AS pos')
-            ->findOne();
-
         $position = 1;
-        if (! empty($result)) {
-            $position = $result['pos'] + 1;
-        }
+        $result = $this->withColumnPositionLock([$task['column_id'], $column_id], function () use ($project_id, $task_id, $swimlane_id, $column_id, &$position) {
+            $result = $this->db->table(TaskModel::TABLE)
+                ->eq('project_id', $project_id)
+                ->eq('swimlane_id', $swimlane_id)
+                ->eq('column_id', $column_id)
+                ->columns('MAX(position) AS pos')
+                ->findOne();
 
-        $result = $this->db->table(TaskModel::TABLE)
-            ->eq('id', $task_id)
-            ->eq('project_id', $project_id)
-            ->update([
-                'swimlane_id' => $swimlane_id,
-                'column_id' => $column_id,
-                'position' => $position,
-                'date_moved' => time(),
-                'date_modification' => time(),
-            ]);
+            if (! empty($result)) {
+                $position = (int) $result['pos'] + 1;
+            }
 
-        $this->db->closeTransaction();
+            return $this->db->table(TaskModel::TABLE)
+                ->eq('id', $task_id)
+                ->eq('project_id', $project_id)
+                ->update([
+                    'swimlane_id' => $swimlane_id,
+                    'column_id' => $column_id,
+                    'position' => $position,
+                    'date_moved' => time(),
+                    'date_modification' => time(),
+                ]);
+        });
 
         if ($result) {
             $this->fireEvents($task, $column_id, $position, $swimlane_id);
@@ -145,13 +145,13 @@ class TaskPositionModel extends Base
      */
     private function saveSwimlaneChange($project_id, $task_id, $position, $original_column_id, $new_column_id, $original_swimlane_id, $new_swimlane_id)
     {
-        $this->db->startTransaction();
-        $r1 = $this->saveTaskPositions($project_id, $task_id, 0, $original_column_id, $original_swimlane_id);
-        $r2 = $this->saveTaskPositions($project_id, $task_id, $position, $new_column_id, $new_swimlane_id);
-        $r3 = $this->saveTaskTimestamps($task_id);
-        $this->db->closeTransaction();
+        return $this->withColumnPositionLock([$original_column_id, $new_column_id], function () use ($project_id, $task_id, $position, $original_column_id, $new_column_id, $original_swimlane_id, $new_swimlane_id) {
+            $r1 = $this->saveTaskPositions($project_id, $task_id, 0, $original_column_id, $original_swimlane_id);
+            $r2 = $this->saveTaskPositions($project_id, $task_id, $position, $new_column_id, $new_swimlane_id);
+            $r3 = $this->saveTaskTimestamps($task_id);
 
-        return $r1 && $r2 && $r3;
+            return $r1 && $r2 && $r3;
+        });
     }
 
     /**
@@ -168,13 +168,13 @@ class TaskPositionModel extends Base
      */
     private function saveColumnChange($project_id, $task_id, $position, $swimlane_id, $original_column_id, $new_column_id)
     {
-        $this->db->startTransaction();
-        $r1 = $this->saveTaskPositions($project_id, $task_id, 0, $original_column_id, $swimlane_id);
-        $r2 = $this->saveTaskPositions($project_id, $task_id, $position, $new_column_id, $swimlane_id);
-        $r3 = $this->saveTaskTimestamps($task_id);
-        $this->db->closeTransaction();
+        return $this->withColumnPositionLock([$original_column_id, $new_column_id], function () use ($project_id, $task_id, $position, $swimlane_id, $original_column_id, $new_column_id) {
+            $r1 = $this->saveTaskPositions($project_id, $task_id, 0, $original_column_id, $swimlane_id);
+            $r2 = $this->saveTaskPositions($project_id, $task_id, $position, $new_column_id, $swimlane_id);
+            $r3 = $this->saveTaskTimestamps($task_id);
 
-        return $r1 && $r2 && $r3;
+            return $r1 && $r2 && $r3;
+        });
     }
 
     /**
@@ -190,11 +190,9 @@ class TaskPositionModel extends Base
      */
     private function savePositionChange($project_id, $task_id, $position, $column_id, $swimlane_id)
     {
-        $this->db->startTransaction();
-        $result = $this->saveTaskPositions($project_id, $task_id, $position, $column_id, $swimlane_id);
-        $this->db->closeTransaction();
-
-        return $result;
+        return $this->withColumnPositionLock([$column_id], function () use ($project_id, $task_id, $position, $column_id, $swimlane_id) {
+            return $this->saveTaskPositions($project_id, $task_id, $position, $column_id, $swimlane_id);
+        });
     }
 
     /**

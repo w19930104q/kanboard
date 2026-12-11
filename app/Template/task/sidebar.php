@@ -85,7 +85,7 @@
         </li>
         <?= $this->hook->render('template:task:sidebar:after-send-mail', array('task' => $task)) ?>
 
-        <?php if ($task['is_active'] == 1 && $this->projectRole->isSortableColumn($task['project_id'], $task['column_id'])): ?>
+        <?php if ($task['is_active'] == 1 && $this->projectRole->canReorderColumn($task['project_id'])): ?>
             <li>
                 <?= $this->modal->small('arrows', t('Move position'), 'TaskMovePositionController', 'show', array('task_id' => $task['id'])) ?>
             </li>

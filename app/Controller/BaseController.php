@@ -94,6 +94,45 @@ abstract class BaseController extends Base
     }
 
     /**
+     * Authorize a board position update.
+     *
+     * A request that keeps the task in the same column and swimlane is a
+     * reorder operation. Column-move restrictions apply only when the task
+     * actually changes column (or swimlane).
+     *
+     * @param  array $task
+     * @param  array $values
+     * @return void
+     */
+    protected function checkTaskPositionPermission(array $task, array $values)
+    {
+        $destinationColumnId = (int) ($values['dst_column_id'] ?? $values['column_id'] ?? 0);
+        $destinationSwimlaneId = isset($values['swimlane_id'])
+            ? (int) $values['swimlane_id']
+            : (int) $task['swimlane_id'];
+
+        $isSameColumnReorder = (int) $task['column_id'] === $destinationColumnId
+            && (int) $task['swimlane_id'] === $destinationSwimlaneId;
+
+        if ($isSameColumnReorder) {
+            if (! $this->helper->projectRole->canReorderColumn($task['project_id'])) {
+                throw new AccessForbiddenException(e('You are not allowed to reorder tasks in this column.'));
+            }
+
+            return;
+        }
+
+        if (! $this->helper->projectRole->canMoveTask(
+            $task['project_id'],
+            $task['column_id'],
+            $destinationColumnId,
+            $task['owner_id']
+        )) {
+            throw new AccessForbiddenException(e('You are not allowed to move this task.'));
+        }
+    }
+
+    /**
      * Check that a custom role belongs to the project
      *
      * @access protected

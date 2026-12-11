@@ -28,6 +28,22 @@ class ProjectRoleHelper extends Base
     }
 
     /**
+     * Return true when the current user can change the order of tasks in a
+     * column.
+     *
+     * Sorting is a same-column operation and is intentionally independent of
+     * the rules that authorize a move between two columns. The controller
+     * middleware still enforces the member-level board access map.
+     *
+     * @param  int $projectId
+     * @return bool
+     */
+    public function canReorderColumn($projectId)
+    {
+        return $this->helper->user->hasProjectAccess('BoardAjaxController', 'save', (int) $projectId);
+    }
+
+    /**
      * Return true if the task can be moved by the logged user
      *
      * @param array $task
@@ -36,7 +52,7 @@ class ProjectRoleHelper extends Base
     public function isDraggable(array &$task)
     {
         if ($task['is_active'] == 1 && $this->helper->user->hasProjectAccess('BoardAjaxController', 'save', $task['project_id'])) {
-            return $this->isSortableColumn($task['project_id'], $task['column_id'], $task['owner_id']);
+            return $this->canReorderColumn($task['project_id']);
         }
 
         return false;

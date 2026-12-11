@@ -65,6 +65,43 @@ class BoardAjaxControllerTest extends Base
         $this->assertEquals(3, $task['column_id']);
     }
 
+    public function testSaveAllowsSameColumnReorderWithoutApplyingMoveRestriction()
+    {
+        $projectRoleModel = new ProjectRoleModel($this->container);
+        $columnMoveRestrictionModel = new ColumnMoveRestrictionModel($this->container);
+        $taskCreationModel = new TaskCreationModel($this->container);
+
+        // The restriction only authorizes the cross-column edge 1 -> 2 for
+        // the custom role and only for the current user's assigned tasks.
+        $this->createProjects('Restricted', 1);
+        $this->assertEquals(1, $projectRoleModel->create(1, 'Restricted'));
+        $this->assertEquals(1, $columnMoveRestrictionModel->create(1, 1, 1, 2, true));
+        $this->assertEquals(2, $taskCreationModel->create(array(
+            'project_id' => 1,
+            'title' => 'Task A2',
+            'column_id' => 1,
+        )));
+
+        $this->buildRequest(array(
+            'task_id' => 1,
+            'src_column_id' => 1,
+            'dst_column_id' => 1,
+            'swimlane_id' => 1,
+            'position' => 2,
+        ), 'html');
+
+        $controller = new BoardAjaxController($this->container);
+        $controller->save();
+
+        $task = $this->container['taskFinderModel']->getById(1);
+        $otherTask = $this->container['taskFinderModel']->getById(2);
+
+        $this->assertEquals(1, $task['column_id']);
+        $this->assertEquals(1, $task['swimlane_id']);
+        $this->assertEquals(2, $task['position']);
+        $this->assertEquals(1, $otherTask['position']);
+    }
+
     private function buildRequest(array $values, $responseMethod = null)
     {
         $this->container['request'] = $this->getMockBuilder(Request::class)

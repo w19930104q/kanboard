@@ -9,7 +9,7 @@
 
             <!-- tasks list -->
             <div
-                class="board-task-list board-column-expanded <?= $this->projectRole->isSortableColumn($column['project_id'], $column['id']) ? 'sortable-column' : '' ?>"
+                class="board-task-list board-column-expanded <?= $this->projectRole->canReorderColumn($column['project_id']) ? 'sortable-column' : '' ?>"
                 data-column-id="<?= $column['id'] ?>"
                 data-swimlane-id="<?= $swimlane['id'] ?>"
                 data-task-limit="<?= $column['task_limit'] ?>">
@@ -25,7 +25,7 @@
             </div>
 
             <!-- column in collapsed mode (rotated text) -->
-            <div class="board-column-collapsed board-task-list sortable-column"
+            <div class="board-column-collapsed board-task-list <?= $this->projectRole->canReorderColumn($column['project_id']) ? 'sortable-column' : '' ?>"
                 data-column-id="<?= $column['id'] ?>"
                 data-swimlane-id="<?= $swimlane['id'] ?>"
                 data-task-limit="<?= $column['task_limit'] ?>">

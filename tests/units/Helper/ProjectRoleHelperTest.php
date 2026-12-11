@@ -353,7 +353,7 @@ class ProjectRoleHelperTest extends Base
         $this->assertFalse($projectRoleHelper->isDraggable($task));
     }
 
-    public function testIsDraggableWithColumnRestrictions()
+    public function testIsDraggableAllowsSameColumnSortingWithMoveRestrictions()
     {
         $projectRoleHelper = new ProjectRoleHelper($this->container);
         $projectModel = new ProjectModel($this->container);
@@ -381,17 +381,18 @@ class ProjectRoleHelperTest extends Base
         $this->assertEquals(3, $taskCreationModel->create(array('project_id' => 1, 'title' => 'test', 'column_id' => 3)));
         $this->assertEquals(4, $taskCreationModel->create(array('project_id' => 1, 'title' => 'test', 'column_id' => 4)));
 
-        $task = $taskFinderModel->getById(1);
-        $this->assertFalse($projectRoleHelper->isDraggable($task));
+        foreach ([1, 2, 3, 4] as $taskId) {
+            $task = $taskFinderModel->getById($taskId);
+            $this->assertTrue($projectRoleHelper->isDraggable($task));
+            $this->assertTrue($projectRoleHelper->canReorderColumn(1));
+        }
 
-        $task = $taskFinderModel->getById(2);
-        $this->assertTrue($projectRoleHelper->isDraggable($task));
-
-        $task = $taskFinderModel->getById(3);
-        $this->assertTrue($projectRoleHelper->isDraggable($task));
-
-        $task = $taskFinderModel->getById(4);
-        $this->assertFalse($projectRoleHelper->isDraggable($task));
+        // Sorting stays open, while the configured edge remains a strict
+        // cross-column move allow-list.
+        $this->assertTrue($projectRoleHelper->canMoveTask(1, 2, 3));
+        $this->assertTrue($projectRoleHelper->canMoveTask(1, 3, 2));
+        $this->assertFalse($projectRoleHelper->canMoveTask(1, 1, 2));
+        $this->assertFalse($projectRoleHelper->canMoveTask(1, 4, 1));
     }
 
     public function testCanMoveTaskWithOnlyAssignedColumnMoveRestriction()

@@ -6,92 +6,94 @@ use Kanboard\Core\Base;
 
 class TaskReorderModel extends Base
 {
+    use ColumnPositionLock;
+
     public function reorderByTaskId($projectID, $swimlaneID, $columnID, $direction)
     {
-        $this->db->startTransaction();
+        return $this->withColumnPositionLock([$columnID], function () use ($projectID, $swimlaneID, $columnID, $direction) {
+            $taskIDs = $this->db->table(TaskModel::TABLE)
+                ->eq('project_id', $projectID)
+                ->eq('swimlane_id', $swimlaneID)
+                ->eq('column_id', $columnID)
+                ->orderBy('id', $direction)
+                ->findAllByColumn('id');
 
-        $taskIDs = $this->db->table(TaskModel::TABLE)
-            ->eq('project_id', $projectID)
-            ->eq('swimlane_id', $swimlaneID)
-            ->eq('column_id', $columnID)
-            ->orderBy('id', $direction)
-            ->findAllByColumn('id');
+            $this->reorderTasks($taskIDs);
 
-        $this->reorderTasks($taskIDs);
-
-        $this->db->closeTransaction();
+            return true;
+        });
     }
 
     public function reorderByPriority($projectID, $swimlaneID, $columnID, $direction)
     {
-        $this->db->startTransaction();
+        return $this->withColumnPositionLock([$columnID], function () use ($projectID, $swimlaneID, $columnID, $direction) {
+            $taskIDs = $this->db->table(TaskModel::TABLE)
+                ->eq('project_id', $projectID)
+                ->eq('swimlane_id', $swimlaneID)
+                ->eq('column_id', $columnID)
+                ->orderBy('priority', $direction)
+                ->asc('id')
+                ->findAllByColumn('id');
 
-        $taskIDs = $this->db->table(TaskModel::TABLE)
-            ->eq('project_id', $projectID)
-            ->eq('swimlane_id', $swimlaneID)
-            ->eq('column_id', $columnID)
-            ->orderBy('priority', $direction)
-            ->asc('id')
-            ->findAllByColumn('id');
+            $this->reorderTasks($taskIDs);
 
-        $this->reorderTasks($taskIDs);
-
-        $this->db->closeTransaction();
+            return true;
+        });
     }
 
     public function reorderByAssigneeAndPriority($projectID, $swimlaneID, $columnID, $direction)
     {
-        $this->db->startTransaction();
+        return $this->withColumnPositionLock([$columnID], function () use ($projectID, $swimlaneID, $columnID, $direction) {
+            $taskIDs = $this->db->table(TaskModel::TABLE)
+                ->eq('tasks.project_id', $projectID)
+                ->eq('tasks.swimlane_id', $swimlaneID)
+                ->eq('tasks.column_id', $columnID)
+                ->asc('u.name')
+                ->asc('u.username')
+                ->orderBy('tasks.priority', $direction)
+                ->left(UserModel::TABLE, 'u', 'id', TaskModel::TABLE, 'owner_id')
+                ->findAllByColumn('tasks.id');
 
-        $taskIDs = $this->db->table(TaskModel::TABLE)
-            ->eq('tasks.project_id', $projectID)
-            ->eq('tasks.swimlane_id', $swimlaneID)
-            ->eq('tasks.column_id', $columnID)
-            ->asc('u.name')
-            ->asc('u.username')
-            ->orderBy('tasks.priority', $direction)
-            ->left(UserModel::TABLE, 'u', 'id', TaskModel::TABLE, 'owner_id')
-            ->findAllByColumn('tasks.id');
+            $this->reorderTasks($taskIDs);
 
-        $this->reorderTasks($taskIDs);
-
-        $this->db->closeTransaction();
+            return true;
+        });
     }
 
     public function reorderByAssignee($projectID, $swimlaneID, $columnID, $direction)
     {
-        $this->db->startTransaction();
+        return $this->withColumnPositionLock([$columnID], function () use ($projectID, $swimlaneID, $columnID, $direction) {
+            $taskIDs = $this->db->table(TaskModel::TABLE)
+                ->eq('tasks.project_id', $projectID)
+                ->eq('tasks.swimlane_id', $swimlaneID)
+                ->eq('tasks.column_id', $columnID)
+                ->orderBy('u.name', $direction)
+                ->orderBy('u.username', $direction)
+                ->orderBy('u.id', $direction)
+                ->left(UserModel::TABLE, 'u', 'id', TaskModel::TABLE, 'owner_id')
+                ->findAllByColumn('tasks.id');
 
-        $taskIDs = $this->db->table(TaskModel::TABLE)
-            ->eq('tasks.project_id', $projectID)
-            ->eq('tasks.swimlane_id', $swimlaneID)
-            ->eq('tasks.column_id', $columnID)
-            ->orderBy('u.name', $direction)
-            ->orderBy('u.username', $direction)
-            ->orderBy('u.id', $direction)
-            ->left(UserModel::TABLE, 'u', 'id', TaskModel::TABLE, 'owner_id')
-            ->findAllByColumn('tasks.id');
+            $this->reorderTasks($taskIDs);
 
-        $this->reorderTasks($taskIDs);
-
-        $this->db->closeTransaction();
+            return true;
+        });
     }
 
     public function reorderByDueDate($projectID, $swimlaneID, $columnID, $direction)
     {
-        $this->db->startTransaction();
+        return $this->withColumnPositionLock([$columnID], function () use ($projectID, $swimlaneID, $columnID, $direction) {
+            $taskIDs = $this->db->table(TaskModel::TABLE)
+                ->eq('project_id', $projectID)
+                ->eq('swimlane_id', $swimlaneID)
+                ->eq('column_id', $columnID)
+                ->orderBy('date_due', $direction)
+                ->asc('id')
+                ->findAllByColumn('id');
 
-        $taskIDs = $this->db->table(TaskModel::TABLE)
-            ->eq('project_id', $projectID)
-            ->eq('swimlane_id', $swimlaneID)
-            ->eq('column_id', $columnID)
-            ->orderBy('date_due', $direction)
-            ->asc('id')
-            ->findAllByColumn('id');
+            $this->reorderTasks($taskIDs);
 
-        $this->reorderTasks($taskIDs);
-
-        $this->db->closeTransaction();
+            return true;
+        });
     }
 
     protected function reorderTasks(array $taskIDs)
