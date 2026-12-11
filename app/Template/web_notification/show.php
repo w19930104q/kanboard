@@ -16,16 +16,18 @@
 <div class="table-list">
     <div class="table-list-header">
         <div class="table-list-header-count">
+            <span class="notification-list-count" data-notification-count="<?= (int) $nb_notifications ?>">
             <?php if ($nb_notifications > 1): ?>
                 <?= t('%d notifications', $nb_notifications) ?>
             <?php else: ?>
                 <?= t('%d notification', $nb_notifications) ?>
             <?php endif ?>
+            </span>
         </div>
         &nbsp;
     </div>
     <?php foreach ($notifications as $notification): ?>
-    <div class="table-list-row table-border-left">
+    <div class="table-list-row table-border-left notification-row" data-notification-id="<?= (int) $notification['id'] ?>" data-event-name="<?= $this->text->e($notification['event_name']) ?>">
         <span class="table-list-title">
             <?php if ($this->text->contains($notification['event_name'], 'subtask')): ?>
                 <i class="fa fa-tasks fa-fw"></i>

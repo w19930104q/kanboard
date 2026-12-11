@@ -38,6 +38,57 @@ class UserUnreadNotificationModel extends Base
     }
 
     /**
+     * Add many unread notifications in chunked multi-row inserts
+     *
+     * Each row must contain user_id, event_name and event_data. The event
+     * data may be an array or an already encoded JSON string.
+     *
+     * @access public
+     * @param  array   $notifications
+     * @param  integer $chunkSize
+     * @return boolean
+     */
+    public function createMany(array $notifications, $chunkSize = 200)
+    {
+        if (empty($notifications)) {
+            return true;
+        }
+
+        $chunkSize = max(1, (int) $chunkSize);
+        $this->db->startTransaction();
+
+        try {
+            foreach (array_chunk($notifications, $chunkSize) as $chunk) {
+                $placeholders = array();
+                $params = array();
+
+                foreach ($chunk as $notification) {
+                    $placeholders[] = '(?, ?, ?, ?)';
+                    $params[] = (int) $notification['user_id'];
+                    $params[] = (int) ($notification['date_creation'] ?? time());
+                    $params[] = (string) $notification['event_name'];
+                    $params[] = is_string($notification['event_data'])
+                        ? $notification['event_data']
+                        : json_encode($notification['event_data'], JSON_UNESCAPED_UNICODE);
+                }
+
+                $sql = 'INSERT INTO ' . self::TABLE
+                    . ' (user_id, date_creation, event_name, event_data) VALUES '
+                    . implode(', ', $placeholders);
+
+                $this->db->execute($sql, $params);
+            }
+
+            $this->db->closeTransaction();
+        } catch (\Throwable $e) {
+            $this->db->cancelTransaction();
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /**
      * Get one notification for a user
      *
      * @param  integer $notification_id
@@ -111,6 +162,45 @@ class UserUnreadNotificationModel extends Base
     public function hasNotifications($user_id)
     {
         return $this->db->table(self::TABLE)->eq('user_id', $user_id)->exists();
+    }
+
+    /**
+     * Count unread notifications for a user
+     *
+     * This is the same table and filter used by getAll(), so the header badge
+     * and the notification list cannot drift apart.
+     *
+     * @access public
+     * @param  integer $user_id
+     * @return integer
+     */
+    public function countByUser($user_id)
+    {
+        return $this->db->table(self::TABLE)->eq('user_id', $user_id)->count();
+    }
+
+    /**
+     * Alias for countByUser()
+     *
+     * @access public
+     * @param  integer $user_id
+     * @return integer
+     */
+    public function getUnreadCount($user_id)
+    {
+        return $this->countByUser($user_id);
+    }
+
+    /**
+     * Alias for countByUser()
+     *
+     * @access public
+     * @param  integer $user_id
+     * @return integer
+     */
+    public function getUnreadNotificationCount($user_id)
+    {
+        return $this->countByUser($user_id);
     }
 
     private function unserialize(&$event)

@@ -66,3 +66,46 @@ a i.web-notification-icon:focus,
 a i.web-notification-icon:hover {
     color: #000
 }
+
+.notification {
+    position: relative;
+    display: inline-block;
+    margin-right: 4px;
+}
+
+.notification-bell {
+    position: relative;
+    display: inline-block;
+    padding: 4px 6px;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.notification-bell:hover,
+.notification-bell:focus {
+    color: var(--link-color-hover);
+    text-decoration: none;
+}
+
+.notification-unread-count {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background-color: #d9534f;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.form-checkbox-group label {
+    display: inline-block;
+    margin: 4px 16px 4px 0;
+}

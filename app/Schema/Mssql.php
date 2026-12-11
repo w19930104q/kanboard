@@ -8,7 +8,25 @@ use PDO;
 use Kanboard\Core\Security\Token;
 use Kanboard\Core\Security\Role;
 
-const VERSION = 4;
+const VERSION = 5;
+
+function version_5(PDO $pdo)
+{
+    $pdo->exec("
+        CREATE TABLE dbo.project_has_notification_events (
+            id int identity PRIMARY KEY,
+            project_id int NOT NULL,
+            event_key nvarchar(100) NOT NULL,
+            is_enabled bit NOT NULL DEFAULT 1,
+            date_creation bigint NOT NULL DEFAULT 0,
+            FOREIGN KEY(project_id) REFERENCES dbo.projects(id) ON DELETE CASCADE,
+            UNIQUE(project_id, event_key)
+        );
+    ");
+
+    $pdo->exec('CREATE INDEX project_has_notification_events_project_idx ON dbo.project_has_notification_events(project_id);');
+    $pdo->exec('CREATE INDEX user_has_unread_notifications_user_idx ON dbo.user_has_unread_notifications(user_id, id);');
+}
 
 function version_4(PDO $pdo)
 {

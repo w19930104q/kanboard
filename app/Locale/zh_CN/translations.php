@@ -1473,4 +1473,11 @@ return [
     'This user is not allowed to be assigned to this task' => '不允许将此任务指派给该用户',
     'This user cannot be assigned to tasks of this project' => '无法将此项目的任务指派给该用户',
     'Search task title, description, and comments by default' => '默认搜索任务标题、描述和评论',
+    'In-site notification events:' => '站内通知事件：',
+    'Only the selected event types create unread notifications for this project.' => '只有勾选的事件类型会为本项目生成未读通知。',
+    'Task updates and moves' => '任务更新与移动',
+    'Overdue tasks' => '逾期任务',
+    'Task attachments' => '任务附件',
+    'Internal task links' => '任务内部关联',
+    'Mentions' => '提及',
 ];

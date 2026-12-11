@@ -118,6 +118,7 @@ use Pimple\Container;
  * @property \Kanboard\Model\ProjectUserRoleModel                    $projectUserRoleModel
  * @property \Kanboard\Model\ProjectGroupRoleModel                   $projectGroupRoleModel
  * @property \Kanboard\Model\ProjectNotificationModel                $projectNotificationModel
+ * @property \Kanboard\Model\ProjectNotificationEventModel           $projectNotificationEventModel
  * @property \Kanboard\Model\ProjectNotificationTypeModel            $projectNotificationTypeModel
  * @property \Kanboard\Model\ProjectRoleModel                        $projectRoleModel
  * @property \Kanboard\Model\ProjectRoleRestrictionModel             $projectRoleRestrictionModel

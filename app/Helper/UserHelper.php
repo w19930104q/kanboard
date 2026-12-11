@@ -40,6 +40,17 @@ class UserHelper extends Base
     }
 
     /**
+     * Return the exact number of unread notifications for the logged user
+     *
+     * @access public
+     * @return integer
+     */
+    public function getUnreadNotificationCount()
+    {
+        return $this->userUnreadNotificationModel->countByUser($this->userSession->getId());
+    }
+
+    /**
      * Get initials from a user
      *
      * @access public

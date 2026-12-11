@@ -103,10 +103,15 @@ class ProjectViewController extends BaseController
     public function notifications()
     {
         $project = $this->getProject();
+        $eventTypes = $this->projectNotificationEventModel->getEventTypes();
 
         $this->response->html($this->helper->layout->project('project_view/notifications', array(
             'notifications' => $this->projectNotificationModel->readSettings($project['id']),
             'types' => $this->projectNotificationTypeModel->getTypes(),
+            'event_types' => $eventTypes,
+            'event_values' => array(
+                'notification_events' => $this->projectNotificationEventModel->getSelectedEvents($project['id']),
+            ),
             'project' => $project,
             'title' => t('Notifications'),
         )));
@@ -123,6 +128,7 @@ class ProjectViewController extends BaseController
         $values = $this->request->getValues();
 
         $this->projectNotificationModel->saveSettings($project['id'], $values);
+        $this->projectNotificationEventModel->saveSettings($project['id'], $values);
         $this->flash->success(t('Project updated successfully.'));
         $this->response->redirect($this->helper->url->to('ProjectViewController', 'notifications', array('project_id' => $project['id'])));
     }

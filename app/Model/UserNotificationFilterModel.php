@@ -30,6 +30,13 @@ class UserNotificationFilterModel extends Base
     const FILTER_BOTH      = 4;
 
     /**
+     * Selected project ids cached for the current request
+     *
+     * @var array
+     */
+    private $selectedProjectsCache = array();
+
+    /**
      * Get the list of filters
      *
      * @access public
@@ -81,7 +88,16 @@ class UserNotificationFilterModel extends Base
      */
     public function getSelectedProjects($user_id)
     {
-        return $this->db->table(self::PROJECT_TABLE)->eq('user_id', $user_id)->findAllByColumn('project_id');
+        $user_id = (int) $user_id;
+
+        if (! array_key_exists($user_id, $this->selectedProjectsCache)) {
+            $this->selectedProjectsCache[$user_id] = $this->db
+                ->table(self::PROJECT_TABLE)
+                ->eq('user_id', $user_id)
+                ->findAllByColumn('project_id');
+        }
+
+        return $this->selectedProjectsCache[$user_id];
     }
 
     /**
@@ -96,6 +112,7 @@ class UserNotificationFilterModel extends Base
     {
         $results = array();
         $this->db->table(self::PROJECT_TABLE)->eq('user_id', $user_id)->remove();
+        unset($this->selectedProjectsCache[(int) $user_id]);
 
         foreach ($project_ids as $project_id) {
             $results[] = $this->db->table(self::PROJECT_TABLE)->insert(array(

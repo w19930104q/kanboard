@@ -191,7 +191,7 @@ class FunctionTest extends Base
         $this->assertEquals($currentDir . '/test/file.txt', sanitize_path('test/file.txt'));
 
         // Test relative path with parent navigation
-        $expectedPath = dirname($currentDir) . '/file.txt';
+        $expectedPath = rtrim(dirname($currentDir), '/') . '/file.txt';
         $this->assertEquals($expectedPath, sanitize_path('../file.txt'));
 
         // Test path with trailing slash removal
